@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lernapp Vorschau – Entscheidercall</title>
+  <style>
+    :root{--bg:#f7f6f2;--surface:#fffdf9;--surface2:#f5f1ea;--border:#d8d1c6;--text:#28251d;--muted:#6f6c66;--primary:#01696f;--primary-dark:#0c4e54;--success:#437a22;--error:#a12c7b}
+    *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+    .app{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+    .sidebar{background:var(--surface);border-right:1px solid var(--border);padding:24px;position:sticky;top:0;height:100vh;overflow:auto}
+    .brand{display:flex;gap:12px;align-items:center;margin-bottom:18px}.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--primary),#4eb8b7);display:grid;place-items:center;color:#fff;font-weight:700}.tag{display:inline-flex;padding:6px 10px;border-radius:999px;background:#dceceb;color:var(--primary);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+    .sidebar h1{font-size:18px;margin:0}.sidebar p{margin:4px 0 0;color:var(--muted);font-size:14px}
+    .nav{display:grid;gap:8px;margin-top:22px}.nav button{width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}.nav button.active{background:var(--surface2);border-color:var(--border)}.nav small{color:var(--muted)}
+    .progress{margin-top:24px;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--surface2)}.bar{height:8px;background:#ded7cb;border-radius:999px;overflow:hidden;margin:8px 0}.fill{height:100%;width:0;background:var(--primary);transition:width .25s ease}
+    .main{padding:28px 34px 90px;max-width:1000px;width:100%;margin:0 auto}.hero{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:24px 28px;margin-bottom:22px}.hero h2{margin:8px 0 10px;font-size:30px;line-height:1.1}.hero p{margin:0;color:var(--muted);max-width:70ch}
+    .section{display:none}.section.active{display:block}.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px 26px;margin-bottom:20px}.card h3{margin:0 0 8px}.eyebrow{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--primary);font-weight:700;margin-bottom:6px}
+    .mc{margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}.question{margin-bottom:18px}.question h4{margin:0 0 8px;font-size:17px}.choices{display:grid;gap:8px}.choice{padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:#fcfbf8;text-align:left;cursor:pointer}.choice.selected{border-color:var(--primary);background:#e4f1f0}.choice.correct{border-color:var(--success);background:#e5f0de}.choice.wrong{border-color:var(--error);background:#f5e3ef}.feedback{display:none;margin-top:8px;padding:10px 12px;border-radius:12px;font-size:14px}.feedback.show{display:block}.feedback.good{background:#e7f2e3;color:#27531a}.feedback.bad{background:#f7e7f0;color:#7a1f4a}
+    .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}.btn{border:none;border-radius:999px;padding:12px 18px;font:inherit;cursor:pointer}.btn.primary{background:var(--primary);color:#fff}.btn.primary:hover{background:var(--primary-dark)}.btn.secondary{background:#f4efe8;border:1px solid var(--border)}
+    .sticky{position:fixed;left:280px;right:0;bottom:0;background:rgba(247,246,242,.96);border-top:1px solid var(--border);backdrop-filter:blur(8px);display:flex;justify-content:space-between;align-items:center;padding:12px 24px}.sticky small{color:var(--muted)}
+    @media (max-width:960px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto}.sticky{left:0}.main{padding:20px 18px 90px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">LC</div><div><h1>Lernapp Vorschau</h1><p>Entscheidercall mit Beispieldaten</p></div></div>
+    <div class="tag">Statische Demo</div>
+    <div class="nav" id="nav"></div>
+    <div class="progress">
+      <strong>Fortschritt</strong>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div id="progressLabel" style="font-size:14px;color:var(--muted)">0 / 10 Abschnitte abgeschlossen</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="hero">
+      <div class="eyebrow">Preview</div>
+      <h2>Abhandlung zuerst, Prüfung direkt darunter.</h2>
+      <p>Diese Vorschau nutzt die bereits skizzierte Abhandlung als Lernlogik. Jeder Abschnitt zeigt zuerst den inhaltlichen Teil und prüft danach mit Multiple Choice, ob der Nutzer die Aussagen verstanden hat.</p>
+    </div>
+    <div id="sections"></div>
+  </main>
+
+  <div class="sticky">
+    <small>Demo ohne Backend – nur deine Beispieldaten.</small>
+    <div>
+      <button class="btn secondary" id="prevBtn">Zurück</button>
+      <button class="btn primary" id="nextBtn">Nächster Abschnitt</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const lesson = [
+  {
+    title:'1. Kurzdiagnose',
+    subtitle:'Gesamtbild des Calls',
+    content:[
+      'Der Call zeigt eine grundsätzlich gute Gesprächsenergie, einen klaren Willen zur Führung und mehrere Ansätze, den Lead in Richtung Relevanz zu bewegen.',
+      'Gleichzeitig wird aber sichtbar, dass der Lead in entscheidenden Momenten nicht tief genug in seinem Status quo, seiner Priorität und seiner inneren Logik abgeholt wurde.',
+      'Das Hauptproblem ist nicht, dass zu wenig gesprochen wurde, sondern dass an den entscheidenden Stellen die inhaltliche Tiefe fehlte. Dadurch wirkt der Call aktiv, aber nicht zwingend genug.'
+    ],
+    questions:[
+      {q:'Was beschreibt laut Kurzdiagnose das Hauptproblem am besten?', a:['Zu wenig Redezeit des Callers.','Zu wenig inhaltliche Tiefe in den entscheidenden Momenten.','Zu wenig Energie und Führung.'], c:1},
+      {q:'Welche Kombination passt zur Gesamtbewertung?', a:['Gute Energie, aber fehlende Präzision bei Status quo und Relevanz.','Schwache Energie, aber perfekte Einwandbehandlung.','Sehr klare KPIs, aber keine Terminintention.'], c:0}
+    ]
+  },
+  {
+    title:'2. Einordnung nach dem 7-Phasen-Modell',
+    subtitle:'Phase für Phase',
+    content:[
+      'Phase 1 schafft Kontakt, ist aber eher funktional als maximal vertrauensbildend.',
+      'Phase 2 bringt teilweise Dialog, aber der Lead darf noch zu oft mit allgemeinen Aussagen davonkommen.',
+      'Phase 3 ist die größte verpasste Chance: Es fehlen Zahlen, KPIs und ein harter Referenzpunkt.',
+      'Phase 4 bleibt zu weich, weil der Soll-Zustand nicht scharf genug gegen den Ist-Zustand gestellt wird.',
+      'Phase 5 ist die Abbruchphase: Vorwände rund um Timing oder Relevanz werden zu früh akzeptiert.',
+      'Phase 6 und 7 werden nicht sauber erreicht, weil die Vorarbeit nicht tief genug war.'
+    ],
+    questions:[
+      {q:'In welcher Phase endet der Call laut Abhandlung inhaltlich?', a:['Phase 3 – Referenzpunkt.','Phase 5 – Einwandbehandlung.','Phase 7 – Terminfindung.'], c:1},
+      {q:'Welche Phase wird als größte verpasste Chance beschrieben?', a:['Phase 1 – Einstieg.','Phase 2 – Dialogaufbau.','Phase 3 – Referenzpunkt.'], c:2}
+    ]
+  },
+  {
+    title:'3. Drei konkrete Punkte, in denen der Lead nicht richtig abgeholt wurde',
+    subtitle:'Die drei Lücken',
+    content:[
+      'Erstens fehlte die Tiefenschärfe beim Status quo. Der Lead konnte mit allgemeinen Formulierungen arbeiten, ohne konkret zu werden.',
+      'Zweitens wurde die Priorität des Themas nicht sauber getrennt von echtem Desinteresse.',
+      'Drittens blieb die Entscheidungslogik des Leads diffus. Es wurde nicht klar, wie er Entscheidungen trifft und was für ihn ein wirklich attraktiver nächster Schritt wäre.'
+    ],
+    questions:[
+      {q:'Welcher Punkt gehört ausdrücklich zu den drei genannten Lücken?', a:['Der Status quo wurde nicht konkret quantifiziert.','Der Call war zu kurz.','Es gab keinen Smalltalk.'], c:0}
+    ]
+  },
+  {
+    title:'4. Was im Call technisch und kommunikativ besser laufen musste',
+    subtitle:'Struktur und Sprache',
+    content:[
+      'Technisch hätte der Call viel früher quantifizieren müssen: klare KPIs, Volumen, Quoten oder Zeiträume.',
+      'Der Übergang vom Referenzpunkt zum Soll-Zustand hätte strukturierter aufgebaut werden müssen.',
+      'Kommunikativ erklärt der Caller zu viel und fragt zu wenig. Vorwände werden eher beantwortet als getestet.'
+    ],
+    questions:[
+      {q:'Welche Maßnahme gehört zu den technischen Verbesserungen?', a:['Mehr Smalltalk am Anfang.','Frühere Quantifizierung von KPIs und Status quo.','Längere Produktpräsentation.'], c:1}
+    ]
+  },
+  {
+    title:'5. Welche Fragen hätten gestellt werden müssen',
+    subtitle:'Fragenkatalog',
+    content:[
+      'Die Abhandlung nennt konkrete Fragen, die im Call gefehlt haben.',
+      'Dazu gehören: „Was heißt bei euch konkret läuft schon gut?“, „Woran messt ihr aktuell, dass das Thema wirklich gelöst ist?“ und „Welche Themen stehen gerade vor diesem Thema?“',
+      'Diese Fragen hätten geholfen, Status quo, Priorität und Entscheidungslogik sichtbar zu machen.'
+    ],
+    questions:[
+      {q:'Welche Frage stammt direkt aus der Abhandlung?', a:['„Haben Sie Zeit für eine Demo?“','„Woran messt ihr aktuell, dass das Thema wirklich gelöst ist?“','„Mit wem arbeiten Sie derzeit?“'], c:1}
+    ]
+  },
+  {
+    title:'6. Was wurde inhaltlich vergessen',
+    subtitle:'Die inhaltlichen Lücken',
+    content:[
+      'Es wurde kein klares Nutzenbild aus Sicht des Leads aufgebaut. Der Soll-Zustand blieb abstrakt.',
+      'Die Opportunitätskosten wurden nicht deutlich gemacht: Was passiert, wenn sich am Status quo in den nächsten Monaten nichts ändert?',
+      'Auch der Termin wurde nicht als sinnvoller Prüfpunkt gerahmt, obwohl genau das den Widerstand hätte senken können.'
+    ],
+    questions:[
+      {q:'Welche inhaltliche Lücke wird ausdrücklich genannt?', a:['Es gab keinen Rabatt.','Es fehlt ein klares Nutzenbild aus Sicht des Leads.','Es wurde nicht über Wettbewerber gesprochen.'], c:1}
+    ]
+  },
+  {
+    title:'7. Nicht behandelte Einwände und hingenommene Vorwände',
+    subtitle:'Einwand-Vorwand-Trennung',
+    content:[
+      'Aussagen rund um Timing, Priorität und „läuft schon“ wirken laut Abhandlung eher wie Vorwände, werden im Call aber wie harte Fakten behandelt.',
+      'Es fehlen Rückfragen wie „Woran machst du das fest?“ oder „Seit wann ist das so?“, um zu prüfen, ob wirklich Substanz hinter dem Gesagten steckt.'
+    ],
+    questions:[
+      {q:'Welche Aussage ist laut Abhandlung eher ein Vorwand als ein geprüfter Einwand?', a:['„Aktuell hat das Thema keine Priorität.“','„Wir haben eine klare KPI-Definition dazu.“','„Wir verfolgen das bereits mit Wochenreporting.“'], c:0}
+    ]
+  },
+  {
+    title:'8. Warum der Lead den Termin nicht genommen hat',
+    subtitle:'Die Terminlogik',
+    content:[
+      'Der Lead erlebt keinen klaren Gap zwischen Ist- und Soll-Zustand. Ohne quantifizierten Referenzpunkt wirkt der Termin optional statt notwendig.',
+      'Zudem wird der Termin nicht als logische Konsequenz aus den eigenen Aussagen des Leads gerahmt, sondern eher als zusätzlicher Schritt von außen.'
+    ],
+    questions:[
+      {q:'Welche Kombination erklärt laut Abhandlung die Terminabsage am besten?', a:['Zu viele Witzchen und zu wenig Ernst.','Objektiv keinerlei Zeit in den nächsten Wochen.','Kein klarer Gap und kein starker Terminframe aus der Logik des Leads.'], c:2}
+    ]
+  },
+  {
+    title:'9. Was in der Abbruchphase hätte gesagt werden können',
+    subtitle:'Bessere Formulierungen',
+    content:[
+      'Die Abhandlung schlägt vor, in der Abbruchphase stärker auf Verstehen zu schalten.',
+      'Beispiele sind: „Verstehe – was genau macht es für dich gerade nicht relevant?“ oder „Ist das wirklich kein Thema oder eher eins, das gerade hinter anderen Baustellen steht?“',
+      'Ziel ist, den Lead nicht mit pauschalen Aussagen aus dem Gespräch zu lassen.'
+    ],
+    questions:[
+      {q:'Welche Formulierung stammt sinngemäß aus der Abhandlung?', a:['„Dann lassen wir das Thema einfach.“','„Verstehe – was genau macht es für dich gerade nicht relevant?“','„Melden Sie sich, wenn es wieder spannend ist.“'], c:1}
+    ]
+  },
+  {
+    title:'10. Drei konkrete Hinweise für den Follow-up-Call',
+    subtitle:'Die nächsten Schritte',
+    content:[
+      'Erstens: Nicht wieder von null pitchen, sondern am letzten Denkfehler des Leads anknüpfen.',
+      'Zweitens: In den ersten 60–90 Sekunden sofort quantifizieren und einen harten Referenzpunkt holen.',
+      'Drittens: Den Termin als Prüfgespräch statt als Kaufentscheidung rahmen.'
+    ],
+    questions:[
+      {q:'Welcher Hinweis gehört zu den drei Follow-up-Punkten?', a:['Im Follow-up keine Zahlen mehr ansprechen.','Den Termin als Prüfgespräch statt als Kaufentscheidung rahmen.','Sofort ein Angebot senden.'], c:1}
+    ]
+  }
+];
+
+const nav = document.getElementById('nav');
+const sectionsWrap = document.getElementById('sections');
+const fill = document.getElementById('fill');
+const progressLabel = document.getElementById('progressLabel');
+const completed = new Set();
+let current = 0;
+
+lesson.forEach((item, idx) => {
+  const navBtn = document.createElement('button');
+  navBtn.innerHTML = `<span>${item.title}</span><small>${item.subtitle}</small>`;
+  navBtn.addEventListener('click', () => render(idx));
+  nav.appendChild(navBtn);
+
+  const section = document.createElement('section');
+  section.className = 'section';
+  section.innerHTML = `
+    <div class="card">
+      <div class="eyebrow">Abschnitt ${idx+1}</div>
+      <h3>${item.title}</h3>
+      <p style="color:var(--muted);margin-top:0">${item.subtitle}</p>
+      ${item.content.map(t => `<p>${t}</p>`).join('')}
+      <div class="mc">
+        ${item.questions.map((q, qi) => `
+          <div class="question" data-section="${idx}" data-question="${qi}" data-correct="${q.c}">
+            <h4>${q.q}</h4>
+            <div class="choices">
+              ${q.a.map((ans, ai) => `<button class="choice" data-index="${ai}">${ans}</button>`).join('')}
+            </div>
+            <div class="feedback"></div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="actions">
+        <button class="btn primary complete-btn" data-step="${idx}">Abschnitt abschließen</button>
+      </div>
+    </div>
+  `;
+  sectionsWrap.appendChild(section);
+});
+
+const sections = [...document.querySelectorAll('.section')];
+const navButtons = [...document.querySelectorAll('.nav button')];
+
+function render(index){
+  current = Math.max(0, Math.min(index, sections.length - 1));
+  sections.forEach((s,i) => s.classList.toggle('active', i === current));
+  navButtons.forEach((b,i) => b.classList.toggle('active', i === current));
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function updateProgress(){
+  const count = completed.size;
+  fill.style.width = `${(count / lesson.length) * 100}%`;
+  progressLabel.textContent = `${count} / ${lesson.length} Abschnitte abgeschlossen`;
+}
+
+document.querySelectorAll('.choice').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.closest('.question');
+    if(q.dataset.done === '1') return;
+    const correct = parseInt(q.dataset.correct, 10);
+    const choices = [...q.querySelectorAll('.choice')];
+    const feedback = q.querySelector('.feedback');
+    choices.forEach(c => c.classList.remove('selected','correct','wrong'));
+    btn.classList.add('selected');
+    choices[correct].classList.add('correct');
+    if(parseInt(btn.dataset.index, 10) !== correct) btn.classList.add('wrong');
+    const isCorrect = parseInt(btn.dataset.index,10) === correct;
+    feedback.textContent = isCorrect ? 'Richtig – das entspricht direkt der Abhandlung.' : 'Nicht ganz – die grün markierte Antwort passt besser zur Abhandlung.';
+    feedback.className = 'feedback show ' + (isCorrect ? 'good':'bad');
+    q.dataset.done = '1';
+  });
+});
+
+document.querySelectorAll('.complete-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    completed.add(parseInt(btn.dataset.step,10));
+    updateProgress();
+    render(current + 1);
+  });
+});
+
+document.getElementById('prevBtn').addEventListener('click', () => render(current - 1));
+document.getElementById('nextBtn').addEventListener('click', () => render(current + 1));
+
+render(0); updateProgress();
+</script>
+</body>
+</html>
